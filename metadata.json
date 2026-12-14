@@ -1,0 +1,6 @@
+{
+  "name": "Shushil Rubber",
+  "description": "Plastic inventory, component drawing catalog, daily production tracking, supplier orders, and Excel/CSV import-export for Shushil Rubber.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

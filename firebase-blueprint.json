@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "PlasticMaterialEntity": {
+      "title": "Plastic Material",
+      "description": "Saved raw polymer or rubber compound grade with Opening, Purchased, Consumed, and Remaining stock ledger in kg.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Plastic or compound grade name (e.g., PP Black 40, ABS NAT)." },
+        "code": { "type": "string", "description": "Short internal material code." },
+        "category": { "type": "string", "description": "Polymer family category." },
+        "colorName": { "type": "string", "description": "Resin color or grind classification." },
+        "openingKg": { "type": "number", "description": "Opening stock weight in kg." },
+        "purchasedKg": { "type": "number", "description": "Total purchased stock weight in kg." },
+        "consumedKg": { "type": "number", "description": "Total consumed stock weight in kg." },
+        "stockKg": { "type": "number", "description": "Remaining stock weight in kg." },
+        "minThresholdKg": { "type": "number", "description": "Low-stock alert threshold in kg." },
+        "unitCostPerKg": { "type": "number", "description": "Unit rate per kg." },
+        "preferredSupplier": { "type": "string", "description": "Preferred vendor name." },
+        "notes": { "type": "string", "description": "Processing or melt temperature notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "code",
+        "category",
+        "colorName",
+        "openingKg",
+        "purchasedKg",
+        "consumedKg",
+        "stockKg",
+        "minThresholdKg",
+        "unitCostPerKg",
+        "preferredSupplier",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComponentEntity": {
+      "title": "Molded Component & Drawing",
+      "description": "Engineering component identified by DRG number and size specification, supporting single or multi-plastic combos and an optional drawing attachment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Component name (multiple DRGs may share the same name with different sizes)." },
+        "drgNumber": { "type": "string", "description": "Drawing number (e.g., DRG-4401-24)." },
+        "revision": { "type": "string", "description": "Drawing revision label." },
+        "sizeSpec": { "type": "string", "description": "Size and dimension specification." },
+        "toleranceSpec": { "type": "string", "description": "Manufacturing tolerance specification." },
+        "unitWeightGrams": { "type": "number", "description": "Unit part weight in grams." },
+        "plasticComboSpec": { "type": "string", "description": "Encoded single or multi-plastic blend ratios." },
+        "drawingUri": { "type": "string", "description": "Optional local app-storage drawing path." },
+        "drawingNotes": { "type": "string", "description": "Molding and QA notes for the drawing." },
+        "targetDailyQty": { "type": "integer", "description": "Daily target production count in pieces." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "drgNumber",
+        "revision",
+        "sizeSpec",
+        "toleranceSpec",
+        "unitWeightGrams",
+        "plasticComboSpec",
+        "drawingNotes",
+        "targetDailyQty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductionEntryEntity": {
+      "title": "Daily Production Entry",
+      "description": "Logged daily molding production run with produced/rejected counts, plastic consumption, and stock-deduction status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateIso": { "type": "string", "description": "Production date in YYYY-MM-DD format." },
+        "shift": { "type": "string", "description": "Production shift (Morning, Evening, Night)." },
+        "machineId": { "type": "string", "description": "Press or machine identifier." },
+        "operatorName": { "type": "string", "description": "Machine operator name." },
+        "componentId": { "type": "string", "description": "Linked component document ID." },
+        "componentName": { "type": "string", "description": "Snapshot of component name." },
+        "drgNumber": { "type": "string", "description": "Snapshot of component DRG number." },
+        "sizeSpec": { "type": "string", "description": "Snapshot of component size spec." },
+        "plasticComboSummary": { "type": "string", "description": "Human-readable plastic blend summary." },
+        "quantityProduced": { "type": "integer", "description": "Total pieces produced." },
+        "quantityRejected": { "type": "integer", "description": "Rejected pieces count." },
+        "plasticUsedKg": { "type": "number", "description": "Total plastic consumed in kg." },
+        "deductedFromStock": { "type": "boolean", "description": "Whether consumption was deducted from plastic inventory." },
+        "notes": { "type": "string", "description": "Shift or quality notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when logged." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when updated." }
+      },
+      "required": [
+        "userId",
+        "dateIso",
+        "shift",
+        "machineId",
+        "operatorName",
+        "componentId",
+        "componentName",
+        "drgNumber",
+        "sizeSpec",
+        "plasticComboSummary",
+        "quantityProduced",
+        "quantityRejected",
+        "plasticUsedKg",
+        "deductedFromStock",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupplierEntity": {
+      "title": "Plastic Supplier",
+      "description": "Editable vendor directory entry for raw polymer and rubber compound suppliers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Supplier or company name." },
+        "contactPerson": { "type": "string", "description": "Primary contact name." },
+        "phone": { "type": "string", "description": "Phone number." },
+        "email": { "type": "string", "description": "Email address." },
+        "gstNumber": { "type": "string", "description": "GST or tax registration ID." },
+        "address": { "type": "string", "description": "Supplier address." },
+        "suppliedPlastics": { "type": "string", "description": "Comma-separated supplied plastic grades." },
+        "leadTimeDays": { "type": "integer", "description": "Typical delivery lead time in days." },
+        "notes": { "type": "string", "description": "Payment terms or vendor notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "contactPerson",
+        "phone",
+        "email",
+        "gstNumber",
+        "address",
+        "suppliedPlastics",
+        "leadTimeDays",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupplierOrderEntity": {
+      "title": "Supplier Purchase Order",
+      "description": "Raw plastic purchase order tracked by PO number, supplier, plastic grade, ETA, and receiving status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "poNumber": { "type": "string", "description": "Purchase order number." },
+        "supplierId": { "type": "string", "description": "Linked supplier document ID (if selected from directory)." },
+        "supplierName": { "type": "string", "description": "Supplier display name." },
+        "plasticId": { "type": "string", "description": "Linked plastic document ID (if selected from inventory)." },
+        "plasticName": { "type": "string", "description": "Ordered plastic grade name." },
+        "quantityKg": { "type": "number", "description": "Ordered quantity in kg." },
+        "unitPricePerKg": { "type": "number", "description": "Unit rate per kg." },
+        "totalAmount": { "type": "number", "description": "Total purchase order amount." },
+        "orderDateIso": { "type": "string", "description": "Order date in YYYY-MM-DD format." },
+        "expectedDateIso": { "type": "string", "description": "Expected delivery date in YYYY-MM-DD format." },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Transit", "Received", "Delayed", "Cancelled"],
+          "description": "Current order lifecycle status."
+        },
+        "stockCredited": { "type": "boolean", "description": "Whether received quantity was credited to plastic inventory." },
+        "notes": { "type": "string", "description": "Batch or transport reference notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": [
+        "userId",
+        "poNumber",
+        "supplierId",
+        "supplierName",
+        "plasticId",
+        "plasticName",
+        "quantityKg",
+        "unitPricePerKg",
+        "totalAmount",
+        "orderDateIso",
+        "expectedDateIso",
+        "status",
+        "stockCredited",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/plastics/{plasticId}": {
+      "schema": { "$ref": "#/entities/PlasticMaterialEntity" },
+      "description": "Per-user saved raw plastic materials and stock ledger."
+    },
+    "/users/{userId}/components/{componentId}": {
+      "schema": { "$ref": "#/entities/ComponentEntity" },
+      "description": "Per-user engineering component catalog with DRG numbers, sizes, and plastic combos."
+    },
+    "/users/{userId}/production_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ProductionEntryEntity" },
+      "description": "Per-user daily production logs."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/SupplierEntity" },
+      "description": "Per-user editable supplier directory."
+    },
+    "/users/{userId}/supplier_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/SupplierOrderEntity" },
+      "description": "Per-user supplier purchase orders."
+    }
+  }
+}

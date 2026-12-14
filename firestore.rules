@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Domain validators
+    function isValidPlastic(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'code', 'category', 'colorName',
+          'openingKg', 'purchasedKg', 'consumedKg', 'stockKg',
+          'minThresholdKg', 'unitCostPerKg', 'preferredSupplier',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'code', 'category', 'colorName',
+          'openingKg', 'purchasedKg', 'consumedKg', 'stockKg',
+          'minThresholdKg', 'unitCostPerKg', 'preferredSupplier',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.code is string && data.code.size() <= 40
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.colorName is string && data.colorName.size() <= 60
+        && data.openingKg is number && data.openingKg >= 0 && data.openingKg <= 10000000
+        && data.purchasedKg is number && data.purchasedKg >= 0 && data.purchasedKg <= 10000000
+        && data.consumedKg is number && data.consumedKg >= 0 && data.consumedKg <= 10000000
+        && data.stockKg is number && data.stockKg >= 0 && data.stockKg <= 10000000
+        && data.minThresholdKg is number && data.minThresholdKg >= 0 && data.minThresholdKg <= 10000000
+        && data.unitCostPerKg is number && data.unitCostPerKg >= 0 && data.unitCostPerKg <= 10000000
+        && data.preferredSupplier is string && data.preferredSupplier.size() <= 120
+        && data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidComponent(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'drgNumber', 'revision', 'sizeSpec',
+          'toleranceSpec', 'unitWeightGrams', 'plasticComboSpec',
+          'drawingNotes', 'targetDailyQty', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'drgNumber', 'revision', 'sizeSpec',
+          'toleranceSpec', 'unitWeightGrams', 'plasticComboSpec',
+          'drawingUri', 'drawingNotes', 'targetDailyQty', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.drgNumber is string && data.drgNumber.size() >= 1 && data.drgNumber.size() <= 80
+        && data.revision is string && data.revision.size() <= 30
+        && data.sizeSpec is string && data.sizeSpec.size() >= 1 && data.sizeSpec.size() <= 160
+        && data.toleranceSpec is string && data.toleranceSpec.size() <= 60
+        && data.unitWeightGrams is number && data.unitWeightGrams >= 0 && data.unitWeightGrams <= 10000000
+        && data.plasticComboSpec is string && data.plasticComboSpec.size() <= 1000
+        && (!('drawingUri' in data) || (data.drawingUri is string && data.drawingUri.size() <= 500))
+        && data.drawingNotes is string && data.drawingNotes.size() <= 1000
+        && data.targetDailyQty is int && data.targetDailyQty >= 0 && data.targetDailyQty <= 10000000;
+    }
+
+    function isValidProductionEntry(data) {
+      return data.keys().hasAll([
+          'userId', 'dateIso', 'shift', 'machineId', 'operatorName',
+          'componentId', 'componentName', 'drgNumber', 'sizeSpec',
+          'plasticComboSummary', 'quantityProduced', 'quantityRejected',
+          'plasticUsedKg', 'deductedFromStock', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'dateIso', 'shift', 'machineId', 'operatorName',
+          'componentId', 'componentName', 'drgNumber', 'sizeSpec',
+          'plasticComboSummary', 'quantityProduced', 'quantityRejected',
+          'plasticUsedKg', 'deductedFromStock', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.dateIso is string && data.dateIso.size() >= 1 && data.dateIso.size() <= 20
+        && data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 30
+        && data.machineId is string && data.machineId.size() <= 60
+        && data.operatorName is string && data.operatorName.size() <= 100
+        && data.componentId is string && data.componentId.size() <= 128
+        && data.componentName is string && data.componentName.size() >= 1 && data.componentName.size() <= 160
+        && data.drgNumber is string && data.drgNumber.size() >= 1 && data.drgNumber.size() <= 80
+        && data.sizeSpec is string && data.sizeSpec.size() <= 160
+        && data.plasticComboSummary is string && data.plasticComboSummary.size() <= 500
+        && data.quantityProduced is int && data.quantityProduced >= 0 && data.quantityProduced <= 10000000
+        && data.quantityRejected is int && data.quantityRejected >= 0 && data.quantityRejected <= 10000000
+        && data.plasticUsedKg is number && data.plasticUsedKg >= 0 && data.plasticUsedKg <= 10000000
+        && data.deductedFromStock is bool
+        && data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'contactPerson', 'phone', 'email',
+          'gstNumber', 'address', 'suppliedPlastics', 'leadTimeDays',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'contactPerson', 'phone', 'email',
+          'gstNumber', 'address', 'suppliedPlastics', 'leadTimeDays',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.contactPerson is string && data.contactPerson.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.email is string && data.email.size() <= 120
+        && data.gstNumber is string && data.gstNumber.size() <= 40
+        && data.address is string && data.address.size() <= 300
+        && data.suppliedPlastics is string && data.suppliedPlastics.size() <= 300
+        && data.leadTimeDays is int && data.leadTimeDays >= 0 && data.leadTimeDays <= 3650
+        && data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidSupplierOrder(data) {
+      return data.keys().hasAll([
+          'userId', 'poNumber', 'supplierId', 'supplierName',
+          'plasticId', 'plasticName', 'quantityKg', 'unitPricePerKg',
+          'totalAmount', 'orderDateIso', 'expectedDateIso', 'status',
+          'stockCredited', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'poNumber', 'supplierId', 'supplierName',
+          'plasticId', 'plasticName', 'quantityKg', 'unitPricePerKg',
+          'totalAmount', 'orderDateIso', 'expectedDateIso', 'status',
+          'stockCredited', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.poNumber is string && data.poNumber.size() >= 1 && data.poNumber.size() <= 60
+        && data.supplierId is string && data.supplierId.size() <= 128
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 160
+        && data.plasticId is string && data.plasticId.size() <= 128
+        && data.plasticName is string && data.plasticName.size() >= 1 && data.plasticName.size() <= 120
+        && data.quantityKg is number && data.quantityKg > 0 && data.quantityKg <= 10000000
+        && data.unitPricePerKg is number && data.unitPricePerKg >= 0 && data.unitPricePerKg <= 10000000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000
+        && data.orderDateIso is string && data.orderDateIso.size() >= 1 && data.orderDateIso.size() <= 20
+        && data.expectedDateIso is string && data.expectedDateIso.size() >= 1 && data.expectedDateIso.size() <= 20
+        && data.status in ['Pending', 'In Transit', 'Received', 'Delayed', 'Cancelled']
+        && data.stockCredited is bool
+        && data.notes is string && data.notes.size() <= 500;
+    }
+
+    // Per-user private manufacturing collections
+    match /users/{userId} {
+
+      match /plastics/{plasticId} {
+        allow get: if isOwner(userId) && isValidId(plasticId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(plasticId)
+          && isValidPlastic(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidId(plasticId)
+          && isValidPlastic(incoming())
+          && incoming().userId == existing().userId
+          && incoming().userId == userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'code', 'category', 'colorName',
+            'openingKg', 'purchasedKg', 'consumedKg', 'stockKg',
+            'minThresholdKg', 'unitCostPerKg', 'preferredSupplier',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(plasticId);
+      }
+
+      match /components/{componentId} {
+        allow get: if isOwner(userId) && isValidId(componentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(componentId)
+          && isValidComponent(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidId(componentId)
+          && isValidComponent(incoming())
+          && incoming().userId == existing().userId
+          && incoming().userId == userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'drgNumber', 'revision', 'sizeSpec',
+            'toleranceSpec', 'unitWeightGrams', 'plasticComboSpec',
+            'drawingUri', 'drawingNotes', 'targetDailyQty', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(componentId);
+      }
+
+      match /production_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidProductionEntry(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidProductionEntry(incoming())
+          && incoming().userId == existing().userId
+          && incoming().userId == userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'dateIso', 'shift', 'machineId', 'operatorName',
+            'componentId', 'componentName', 'drgNumber', 'sizeSpec',
+            'plasticComboSummary', 'quantityProduced', 'quantityRejected',
+            'plasticUsedKg', 'deductedFromStock', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(supplierId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming())
+          && incoming().userId == existing().userId
+          && incoming().userId == userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'contactPerson', 'phone', 'email',
+            'gstNumber', 'address', 'suppliedPlastics', 'leadTimeDays',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(supplierId);
+      }
+
+      match /supplier_orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(orderId)
+          && isValidSupplierOrder(incoming())
+          && incoming().userId == userId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidId(orderId)
+          && isValidSupplierOrder(incoming())
+          && incoming().userId == existing().userId
+          && incoming().userId == userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'poNumber', 'supplierId', 'supplierName',
+            'plasticId', 'plasticName', 'quantityKg', 'unitPricePerKg',
+            'totalAmount', 'orderDateIso', 'expectedDateIso', 'status',
+            'stockCredited', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+    }
+  }
+}
