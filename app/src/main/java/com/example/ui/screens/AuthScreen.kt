@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.Architecture
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.PrecisionManufacturing
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,38 +124,9 @@ fun AuthScreen() {
         }
     }
 
-    // Silent auto sign-in for returning authorized accounts (single option per request)
-    LaunchedEffect(Unit) {
-        val activity = context.findActivity() ?: return@LaunchedEffect
-        if (webClientId.isBlank()) return@LaunchedEffect
-        try {
-            val credentialManager = CredentialManager.create(activity)
-            val silentOption = GetGoogleIdOption.Builder()
-                .setFilterByAuthorizedAccounts(true)
-                .setServerClientId(webClientId)
-                .setAutoSelectEnabled(true)
-                .build()
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(silentOption)
-                .build()
-            val response = credentialManager.getCredential(activity, request)
-            isLoading = true
-            exchangeGoogleCredential(response.credential)
-            isLoading = false
-        } catch (e: NoCredentialException) {
-            Log.d("Auth", "No returning authorized Google credential found; waiting for user tap.")
-        } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Silent sign-in dismissed", e)
-            isLoading = false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("Auth", "Silent sign-in skipped", e)
-            isLoading = false
-        }
-    }
-
+    // Firebase restores existing sessions. Start only one account picker after a user action.
     fun startInteractiveSignIn() {
+        if (isLoading) return
         val activity = context.findActivity()
         if (activity == null) {
             errorMessage = "Unable to launch sign-in from this screen."
@@ -166,28 +136,48 @@ fun AuthScreen() {
             errorMessage = "Google Sign-In client ID is missing from configuration."
             return
         }
+        isLoading = true
+        errorMessage = null
         scope.launch {
-            isLoading = true
-            errorMessage = null
             try {
-                val credentialManager = CredentialManager.create(activity)
-                val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(signInOption)
-                    .build()
-                val response = credentialManager.getCredential(activity, request)
+                val manager = CredentialManager.create(activity)
+                val button = GetSignInWithGoogleOption.Builder(webClientId).build()
+                val response = try {
+                    manager.getCredential(activity, GetCredentialRequest.Builder()
+                        .addCredentialOption(button).build())
+                } catch (_: NoCredentialException) {
+                    // Some providers only expose accounts through the standard Google ID picker.
+                    val picker = GetGoogleIdOption.Builder()
+                        .setServerClientId(webClientId)
+                        .setFilterByAuthorizedAccounts(false)
+                        .setAutoSelectEnabled(false)
+                        .build()
+                    manager.getCredential(activity, GetCredentialRequest.Builder()
+                        .addCredentialOption(picker).build())
+                }
                 exchangeGoogleCredential(response.credential)
-                isLoading = false
-            } catch (e: GetCredentialCancellationException) {
-                Log.w("Auth", "Google Sign-In cancelled by user or play services", e)
-                isLoading = false
-                errorMessage = "Sign-in was cancelled. Tap below to select your Google account."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("Auth", "Google Sign-In failed", e)
+                val code = (e as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+                Log.w("Auth", "Google login failed: ${code ?: e.javaClass.simpleName}")
+                errorMessage = when {
+                    code == "ERROR_OPERATION_NOT_ALLOWED" ->
+                        "The project admin must enable Google in Firebase Authentication."
+                    e is com.google.firebase.FirebaseNetworkException ->
+                        "Could not reach Firebase. Check your connection and try again."
+                    e.message.orEmpty().contains("developer", ignoreCase = true) ||
+                        e.message.orEmpty().contains("28444") ||
+                        e.message.orEmpty().contains("configuration", ignoreCase = true) ->
+                        "Google could not verify this app. Ask the admin to check the package and signing SHA-1 in Firebase."
+                    e is NoCredentialException ->
+                        "No Google account available. Add one in Android Settings and update Google Play services."
+                    e is GetCredentialCancellationException ->
+                        "The account picker closed. If this keeps happening, ask the admin to verify the app signing SHA-1."
+                    else -> "Google sign-in failed (${code ?: e.javaClass.simpleName}). Check Google Play services and retry."
+                }
+            } finally {
                 isLoading = false
-                errorMessage = e.localizedMessage ?: "Sign-in failed. Please try again."
             }
         }
     }
@@ -335,7 +325,7 @@ fun AuthScreen() {
                     Text("Signing in...", style = MaterialTheme.typography.titleMedium)
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Login,
+                        imageVector = Icons.AutoMirrored.Filled.Login,
                         contentDescription = "Sign in with Google",
                         tint = PolymerAmberBright,
                         modifier = Modifier.size(20.dp)

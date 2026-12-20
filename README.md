@@ -13,6 +13,14 @@ Open the folder containing settings.gradle.kts in Android Studio. Use JDK 21, An
 
 On Windows use gradlew.bat. The debug APK is in app/build/outputs/apk/debug. Android uses its default debug key unless a project debug.keystore is present. For Google sign-in, the Firebase Android app must have the signing certificate SHA-1 for the build being tested. Run ./gradlew :app:signingReport to check it. Keep signing keys private.
 
+## Google sign-in for 1.1.1
+
+The Android package is `com.aistudio.shushilrubber.kmpqvx`. In [Firebase settings](https://console.firebase.google.com/project/gen-lang-client-0732176436/settings/general), select that Android app and add the SHA-1 of the actual signer. For the workspace builds of 1.1 and 1.1.1 it is `46:4D:B5:A7:40:97:93:84:9D:40:24:65:CB:DF:31:4B:63:7E:F4:3D`. Keep other valid fingerprints in place. In [Authentication providers](https://console.firebase.google.com/project/gen-lang-client-0732176436/authentication/providers), enable Google and set a support email. Refresh app/google-services.json from Firebase for future builds. If the web client ID changes, rebuild the APK.
+
+The GitHub Actions build requires the base64-encoded debug keystore in the repository secret ANDROID_DEBUG_KEYSTORE_BASE64. Use a dedicated debug key with the Android debug alias and passwords that the Gradle debug configuration expects. Never upload a release key for this workflow. The workflow stops if the secret is missing so it cannot accidentally distribute a new signing identity on each run.
+
+On a Play Services device, install over the previous workspace build without clearing data. Tap Continue with Google, cancel and retry. Confirm the account chooser appears once per tap, your existing records load, and reopening the app restores your session. Sign out and verify you can switch accounts.
+
 ## Stock behavior
 
 - Enter total output including rejected pieces. Automatic weight uses the full output count. Enter actual usage to override it. A 1,000-piece run at 50 grams per piece uses 50 kg. A 60/40 mix deducts 30 kg and 20 kg.
